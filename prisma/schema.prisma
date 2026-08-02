@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  buyer
+  owner
+}
+
+model User {
+  id         String      @id @default(uuid())
+  username   String      @unique
+  email      String      @unique
+  role       Role
+  bookstores Bookstore[]
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+model Bookstore {
+  id            String         @id @default(uuid())
+  userId        String         @map("user_id")
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  location      String?
+  phoneNumber   String?        @map("phone_number")
+  description   String?
+  scanEvents    ScanEvent[]
+  emailCaptures EmailCapture[]
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  @@map("bookstores")
+}
+
+model Book {
+  id             String           @id @default(uuid())
+  title          String
+  author         String
+  isbn           String           @unique
+  subject        String?
+  coverUrl       String?          @map("cover_url")
+  rawMetadata    Json?            @map("raw_metadata")
+  content        BookContent?
+  relatedContent RelatedContent[]
+  scanEvents     ScanEvent[]
+  emailCaptures  EmailCapture[]
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  @@map("books")
+}
+
+model BookContent {
+  id               String    @id @default(uuid())
+  bookId           String    @unique @map("book_id")
+  book             Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  summary          String?
+  publisher        String?
+  translator       String?
+  sourceConfidence String?   @map("source_confidence")
+  aiGeneratedAt    DateTime? @map("ai_generated_at")
+
+  @@map("book_content")
+}
+
+model RelatedContent {
+  id     String @id @default(uuid())
+  bookId String @map("book_id")
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  type   String
+  url    String
+  title  String
+
+  @@map("related_content")
+}
+
+model ScanEvent {
+  id          String    @id @default(uuid())
+  bookId      String    @map("book_id")
+  book        Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookstoreId String    @map("bookstore_id")
+  bookstore   Bookstore @relation(fields: [bookstoreId], references: [id], onDelete: Cascade)
+  scannedAt   DateTime  @default(now()) @map("scanned_at")
+  searchType  String    @map("search_type")
+
+  @@map("scan_events")
+}
+
+model EmailCapture {
+  id          String    @id @default(uuid())
+  email       String
+  bookId      String    @map("book_id")
+  book        Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookstoreId String    @map("bookstore_id")
+  bookstore   Bookstore @relation(fields: [bookstoreId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("email_captures")
+}
