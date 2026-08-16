@@ -1,5 +1,5 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { UserInputCreate, UserRepository } from "../ports/UserRepository";
+import { UserInputCreate, UserRepository, UserWithPassHash } from "../ports/UserRepository";
 import { User, toDomainUser } from "../domain/user";
 
 export class PrismaUserRepository implements UserRepository {
@@ -20,7 +20,11 @@ export class PrismaUserRepository implements UserRepository {
     }
 
     async findByEmail(email: string): Promise<User | null> {
-        const result = await this.prisma.user.findUnique({where: {email}})
-        return result
+        const row = await this.prisma.user.findUnique({where: {email}})
+        return row ? toDomainUser(row) : null
+    }
+
+    async findCredentialsByEmail(email: string): Promise<UserWithPassHash | null> {
+        return await this.prisma.user.findUnique({where: {email}})
     }
 }
