@@ -1,6 +1,8 @@
+import { Session } from "../domain/session";
 import { Role, User } from "../domain/user";
 import { EmailAlreadyExistsError } from "../errors";
 import { PasswordHasherPort } from "../ports/PasswordHasherPort";
+import { SessionRepository } from "../ports/SessionRepository";
 import { UserRepository } from "../ports/UserRepository";
 
 export type RegisterWithPasswordInput = {
@@ -10,15 +12,20 @@ export type RegisterWithPasswordInput = {
     role: Role
 }
 export class RegisterWithPassword {
-    constructor(private readonly userRepo: UserRepository, private readonly passwordHasher: PasswordHasherPort) { }
-    async execute(input: RegisterWithPasswordInput): Promise<User> {
+    constructor(
+        private readonly userRepo: UserRepository,
+        private readonly passwordHasher: PasswordHasherPort,
+        private readonly sessionRepo: SessionRepository
+        ) { }
+    async execute(input: RegisterWithPasswordInput): Promise<{user:User; session: Session}> {
 
         const existing = await this.userRepo.findByEmail(input.email)
         if (existing) throw new EmailAlreadyExistsError()
 
         const hash = await this.passwordHasher.hash(input.password)
-
-        return this.userRepo.create({ ...input, passwordHash: hash, })
+        const user = await this.userRepo.create({ ...input, passwordHash: hash, })
+        const session  = await this.sessionRepo.create(user.id)
+        return {user, session}
 
     }
 }

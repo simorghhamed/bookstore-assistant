@@ -27,4 +27,9 @@ export class PrismaUserRepository implements UserRepository {
     async findCredentialsByEmail(email: string): Promise<UserWithPassHash | null> {
         return await this.prisma.user.findUnique({where: {email}})
     }
+
+    async findById(id: string): Promise<User | null> {
+        const row = await this.prisma.user.findUnique({where: {id}})
+        return row ? toDomainUser(row) : null
+    }
 }

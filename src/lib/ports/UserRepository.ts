@@ -6,4 +6,5 @@ export interface UserRepository {
     create(data: UserInputCreate): Promise<User>
     findByEmail(email: string): Promise<User | null>
     findCredentialsByEmail(email: string): Promise<UserWithPassHash | null>
+    findById(id: string): Promise<User | null>
 }
