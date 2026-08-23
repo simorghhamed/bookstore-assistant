@@ -22,7 +22,8 @@ export async function POST(req: Request) {
         const {user, session} = await userCase.execute({...body, role:"buyer"});
 
         const cookieStorage = await cookies()
-
+        // expiresAt is absolute time on db Max-age is relative duration on cookie on http request
+        const maxAge = session.expiresAt.getTime() - (Date.now() / 1000)
         cookieStorage.set({
             name: "session_id",
             value: session.sessionId,
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
             sameSite: "lax",
-            maxAge: session.expiresAt,
+            maxAge,
         })
 
         return Response.json(user, {status: 200})
