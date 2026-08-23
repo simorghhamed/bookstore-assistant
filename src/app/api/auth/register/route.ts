@@ -1,9 +1,10 @@
 import { Argon2PasswordHasher } from "@/lib/adapters/Argon2PasswordHasher"
+import { PrismaSessionRepository } from "@/lib/adapters/PrismaSessionRepository"
 import { PrismaUserRepository } from "@/lib/adapters/PrismaUserRepository"
 import { prisma } from "@/lib/db/client"
 import { EmailAlreadyExistsError } from "@/lib/errors"
 import { RegisterWithPassword } from "@/lib/use-cases/RegisterWithPassword"
-
+import { cookies } from "next/headers"
 export async function POST(req: Request) {
     const body = await req.json()
 
@@ -11,13 +12,28 @@ export async function POST(req: Request) {
         return Response.json({error: "INVALID_INPUT"}, { status: 400})
     }
 
+    
     const userRepo = new PrismaUserRepository(prisma)
     const passdHasher = new Argon2PasswordHasher()
-    const userCase = new RegisterWithPassword(userRepo, passdHasher)
+    const sessionRepo = new PrismaSessionRepository(prisma)
+    const userCase = new RegisterWithPassword(userRepo, passdHasher, sessionRepo)
 
     try {
-        const result = await userCase.execute({...body, role:"buyer"});
-        return Response.json(result)
+        const {user, session} = await userCase.execute({...body, role:"buyer"});
+
+        const cookieStorage = await cookies()
+
+        cookieStorage.set({
+            name: "session_id",
+            value: session.sessionId,
+            path: "/",
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: session.expiresAt,
+        })
+
+        return Response.json(user, {status: 200})
     } catch (error) {
 
         if(error instanceof EmailAlreadyExistsError) {

@@ -1,4 +1,5 @@
 import { Argon2PasswordHasher } from "@/lib/adapters/Argon2PasswordHasher"
+import { PrismaSessionRepository } from "@/lib/adapters/PrismaSessionRepository"
 import { PrismaUserRepository } from "@/lib/adapters/PrismaUserRepository"
 import { prisma } from "@/lib/db/client"
 import { LoginWithPassword } from "@/lib/use-cases/LoginWithPassword"
@@ -11,8 +12,8 @@ export async function POST(req: Request) {
 
     const userRepo = new PrismaUserRepository(prisma)
     const passdHasher =  new Argon2PasswordHasher();
-    
-    const useCase = new LoginWithPassword(userRepo, passdHasher)
+    const sessionRepo = new PrismaSessionRepository(prisma)
+    const useCase = new LoginWithPassword(userRepo, passdHasher, sessionRepo)
 
     try {
         const result = await useCase.execute({...body})
