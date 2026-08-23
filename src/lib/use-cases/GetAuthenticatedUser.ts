@@ -18,10 +18,10 @@ export class GetAuthenticatedUser {
         const session = await this.sessionRepo.validateSession(input.sessionId)
         
         if(!session) return null;
+        const user = await this.userRepo.findById(session.userId);
 
-        // use assertion for manually set User type for user becuse Cascade Session and User 
-        // we dont have orphan session 
-        const user = await this.userRepo.findById(session.userId) as User;
+        if(!user) return null
+       
 
         return {user, session}
     }
