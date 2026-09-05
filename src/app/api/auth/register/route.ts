@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 
         const cookieStorage = await cookies()
         // expiresAt is absolute time on db Max-age is relative duration on cookie on http request
-        const maxAge = session.expiresAt.getTime() - (Date.now() / 1000)
+        const maxAge = Math.floor((session.expiresAt.getTime() - Date.now()) / 1000) 
         cookieStorage.set({
             name: "session_id",
             value: session.sessionId,
